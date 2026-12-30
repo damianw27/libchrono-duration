@@ -17,6 +17,10 @@ export type DurationContext =
 	| SecondsStatementContext
 	| MillisecondsStatementContext;
 
+// The grammar defines NUMBER as `[0-9]+ ('.' [0-9]*)?`, optionally followed by
+// a unit, so a statement context reads like `1.5w` or `12ms`.
+const numberRegExp = /\d+(?:\.\d*)?/;
+
 export class DurationStatement implements BaseOperand {
 	public constructor(private readonly context: DurationStatementContext) {}
 
@@ -34,6 +38,12 @@ export class DurationStatement implements BaseOperand {
 	};
 
 	private extractValue = (context: DurationContext | null): number => {
-		return context === null ? 0 : parseFloat(context.getText());
+		if (context === null) {
+			return 0;
+		}
+
+		const numeric = context.getText().match(numberRegExp)?.[0];
+
+		return numeric === undefined ? 0 : parseFloat(numeric);
 	};
 }
