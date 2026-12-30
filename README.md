@@ -19,6 +19,10 @@ or yarn:
 yarn add @libchrono/duration
 ```
 
+The package root provides a browser-ready ESM entry for bundlers and a CommonJS entry
+for Node.js `require`. Node.js ESM consumers can import the `@libchrono/duration/node`
+entry point.
+
 ## Usage
 
 Parse duration literal to Duration object:

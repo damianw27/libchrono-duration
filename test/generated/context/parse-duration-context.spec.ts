@@ -1,43 +1,84 @@
 import { DurationGrammarUtils } from '$core/duration-grammar-utils';
-import type { DurationListener } from '$generated/duration-listener';
+import { ParseDurationContext } from '$generated/context/parse-duration-context';
+import { DurationListener } from '$generated/duration-listener';
 import { DurationParser } from '$generated/duration-parser';
+import DurationVisitor from '$generated/duration-visitor';
+
+const parser = DurationGrammarUtils.getParser('10d + 1w');
+const context = parser.parseDuration();
 
 describe('ParseDurationContext', () => {
-	const listener: DurationListener = {
-		enterParseDuration: jest.fn(),
-		exitParseDuration: jest.fn(),
-		visitTerminal: jest.fn(),
-		visitErrorNode: jest.fn(),
-		enterEveryRule: jest.fn(),
-		exitEveryRule: jest.fn(),
-	};
-
-	const parser = DurationGrammarUtils.getParser('10m + 2m');
-	const context = parser.parseDuration();
-
-	test('should return rule index', () => {
-		expect(context.ruleIndex).toEqual(DurationParser.RULE_parseDuration);
+	describe('#constructor', () => {
+		it('should construct context from parser rule', () => {
+			expect(context).toBeInstanceOf(ParseDurationContext);
+		});
 	});
 
-	test('should call enterRule on listener', () => {
-		context.enterRule(listener);
-		expect(listener.enterParseDuration).toHaveBeenCalledWith(context);
+	describe('#durationStatement', () => {
+		it('should return undefined for expression input', () => {
+			expect(context.durationStatement()).toBeNull();
+		});
 	});
 
-	test('should call exitRule on listener', () => {
-		context.exitRule(listener);
-		expect(listener.exitParseDuration).toHaveBeenCalledWith(context);
+	describe('#durationExpression', () => {
+		it('should return expression input', () => {
+			expect(context.durationExpression().getText()).toBe('10d+1w');
+		});
 	});
 
-	test('should get undefined from duration statement', () => {
-		expect(context.durationStatement()?.getText()).toBeUndefined();
+	describe('#EOF', () => {
+		it('should return end-of-file terminal', () => {
+			expect(context.EOF()?.getText()).toBe('<EOF>');
+		});
 	});
 
-	test('should get duration expression', () => {
-		expect(context.durationExpression()?.getText()).toBe('10m+2m');
+	describe('#ruleIndex', () => {
+		it('should return parse duration rule index', () => {
+			expect(context.ruleIndex).toBe(DurationParser.RULE_parseDuration);
+		});
 	});
 
-	test('should get EOF token', () => {
-		expect(context.EOF().getText()).toBe('<EOF>');
+	describe('#enterRule', () => {
+		it('should call listener enter callback when provided', () => {
+			const listener = new DurationListener();
+			listener.enterParseDuration = jest.fn();
+
+			context.enterRule(listener);
+
+			expect(listener.enterParseDuration).toHaveBeenCalledWith(context);
+		});
+
+		it('should allow listener without enter callback', () => {
+			expect(() => context.enterRule(new DurationListener())).not.toThrow();
+		});
+	});
+
+	describe('#exitRule', () => {
+		it('should call listener exit callback when provided', () => {
+			const listener = new DurationListener();
+			listener.exitParseDuration = jest.fn();
+
+			context.exitRule(listener);
+
+			expect(listener.exitParseDuration).toHaveBeenCalledWith(context);
+		});
+
+		it('should allow listener without exit callback', () => {
+			expect(() => context.exitRule(new DurationListener())).not.toThrow();
+		});
+	});
+
+	describe('#accept', () => {
+		it('should call visitor method when provided', () => {
+			const visitor = new DurationVisitor<string>();
+			visitor.visitParseDuration = jest.fn(() => 'parse duration');
+
+			expect(context.accept(visitor)).toBe('parse duration');
+			expect(visitor.visitParseDuration).toHaveBeenCalledWith(context);
+		});
+
+		it('should visit children when visitor method is absent', () => {
+			expect(context.accept(new DurationVisitor<string>())).toBeDefined();
+		});
 	});
 });

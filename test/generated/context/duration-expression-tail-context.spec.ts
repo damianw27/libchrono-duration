@@ -1,43 +1,86 @@
 import { DurationGrammarUtils } from '$core/duration-grammar-utils';
-import type { DurationListener } from '$generated/duration-listener';
+import { DurationExpressionTailContext } from '$generated/context/duration-expression-tail-context';
+import { DurationTermContext } from '$generated/context/duration-term-context';
+import { DurationListener } from '$generated/duration-listener';
 import { DurationParser } from '$generated/duration-parser';
+import DurationVisitor from '$generated/duration-visitor';
+
+const parser = DurationGrammarUtils.getParser('10d + 1w');
+const context = parser.durationExpression().durationExpressionTail(0);
 
 describe('DurationExpressionTailContext', () => {
-	const listener: DurationListener = {
-		enterDurationExpressionTail: jest.fn(),
-		exitDurationExpressionTail: jest.fn(),
-		visitTerminal: jest.fn(),
-		visitErrorNode: jest.fn(),
-		enterEveryRule: jest.fn(),
-		exitEveryRule: jest.fn(),
-	};
-
-	const parser = DurationGrammarUtils.getParser('10d + 1w');
-	const context = parser.durationExpression().durationExpressionTail(0);
-
-	test('should return correct ruleIndex', () => {
-		expect(context.ruleIndex).toBe(DurationParser.RULE_durationExpressionTail);
+	describe('#constructor', () => {
+		it('should construct context from parser rule', () => {
+			expect(context).toBeInstanceOf(DurationExpressionTailContext);
+		});
 	});
 
-	test('should call enterRule on listener', () => {
-		context.enterRule(listener);
-		expect(listener.enterDurationExpressionTail).toHaveBeenCalledWith(context);
+	describe('#durationTerm', () => {
+		it('should return expression tail term', () => {
+			expect(context.durationTerm()).toBeInstanceOf(DurationTermContext);
+			expect(context.durationTerm().getText()).toBe('1w');
+		});
 	});
 
-	test('should call exitRule on listener', () => {
-		context.exitRule(listener);
-		expect(listener.exitDurationExpressionTail).toHaveBeenCalledWith(context);
+	describe('#ADD', () => {
+		it('should return add terminal', () => {
+			expect(context.ADD()?.getText()).toBe('+');
+		});
 	});
 
-	test('should get duration term', () => {
-		expect(context.durationTerm().getText()).toBe('1w');
+	describe('#SUB', () => {
+		it('should return undefined when subtraction terminal is absent', () => {
+			expect(context.SUB()).toBeNull();
+		});
 	});
 
-	test('should get SUB token', () => {
-		expect(context.SUB()?.getText()).toBeUndefined();
+	describe('#ruleIndex', () => {
+		it('should return expression tail rule index', () => {
+			expect(context.ruleIndex).toBe(DurationParser.RULE_durationExpressionTail);
+		});
 	});
 
-	test('should get ADD token', () => {
-		expect(context.ADD()?.getText()).toBe('+');
+	describe('#enterRule', () => {
+		it('should call listener enter callback when provided', () => {
+			const listener = new DurationListener();
+			listener.enterDurationExpressionTail = jest.fn();
+
+			context.enterRule(listener);
+
+			expect(listener.enterDurationExpressionTail).toHaveBeenCalledWith(context);
+		});
+
+		it('should allow listener without enter callback', () => {
+			expect(() => context.enterRule(new DurationListener())).not.toThrow();
+		});
+	});
+
+	describe('#exitRule', () => {
+		it('should call listener exit callback when provided', () => {
+			const listener = new DurationListener();
+			listener.exitDurationExpressionTail = jest.fn();
+
+			context.exitRule(listener);
+
+			expect(listener.exitDurationExpressionTail).toHaveBeenCalledWith(context);
+		});
+
+		it('should allow listener without exit callback', () => {
+			expect(() => context.exitRule(new DurationListener())).not.toThrow();
+		});
+	});
+
+	describe('#accept', () => {
+		it('should call visitor method when provided', () => {
+			const visitor = new DurationVisitor<string>();
+			visitor.visitDurationExpressionTail = jest.fn(() => 'expression tail');
+
+			expect(context.accept(visitor)).toBe('expression tail');
+			expect(visitor.visitDurationExpressionTail).toHaveBeenCalledWith(context);
+		});
+
+		it('should visit children when visitor method is absent', () => {
+			expect(context.accept(new DurationVisitor<string>())).toBeDefined();
+		});
 	});
 });

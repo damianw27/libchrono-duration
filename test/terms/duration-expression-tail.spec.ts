@@ -9,13 +9,27 @@ describe('DurationExpressionTail', () => {
 	const antlrMocks = new AntlrMocks();
 
 	describe('#of', () => {
-		test('creates DurationExpressionTail with SUB operator if ADD is undefined', () => {
+		it('should create a tail with SUB operator when ADD is undefined', () => {
 			const context = antlrMocks.durationExpressionTailContextSubMock;
 			const result = DurationExpressionTail.of(context);
 			expect(result.getOperator()).toBe(ExpressionOperator.SUB);
 		});
 
-		test('creates DurationExpressionTail with ADD operator if ADD is defined', () => {
+		it('should create a tail with ADD operator when ADD is defined', () => {
+			const context = antlrMocks.durationExpressionTailContextAddMock;
+			const result = DurationExpressionTail.of(context);
+			expect(result.getOperator()).toBe(ExpressionOperator.ADD);
+		});
+	});
+
+	describe('#getOperator', () => {
+		it('should return SUB for a tail with ADD undefined', () => {
+			const context = antlrMocks.durationExpressionTailContextSubMock;
+			const result = DurationExpressionTail.of(context);
+			expect(result.getOperator()).toBe(ExpressionOperator.SUB);
+		});
+
+		it('should return ADD for a tail with ADD defined', () => {
 			const context = antlrMocks.durationExpressionTailContextAddMock;
 			const result = DurationExpressionTail.of(context);
 			expect(result.getOperator()).toBe(ExpressionOperator.ADD);
@@ -23,16 +37,23 @@ describe('DurationExpressionTail', () => {
 	});
 
 	describe('#apply', () => {
-		test('applies SUB by subtracting the term from the timestamp', () => {
+		it('should subtract term value from timestamp for SUB', () => {
 			const context = antlrMocks.durationExpressionTailContextSubMock;
 			const result = DurationExpressionTail.of(context);
 			expect(result.apply(21577290200, opt)).toBe(20000000000);
 		});
 
-		test('applies ADD by adding the term to the timestamp', () => {
+		it('should add term value to timestamp for ADD', () => {
 			const context = antlrMocks.durationExpressionTailContextAddMock;
 			const result = DurationExpressionTail.of(context);
 			expect(result.apply(100, opt)).toBe(1577290300);
+		});
+
+		it('should throw Unsupported for an unknown operator', () => {
+			const context = antlrMocks.durationExpressionTailContextAddMock;
+			const result = DurationExpressionTail.of(context);
+			Object.defineProperty(result, 'operator', { value: 'unsupported' });
+			expect(() => result.apply(100, opt)).toThrow(new Error('Unsupported'));
 		});
 	});
 });
