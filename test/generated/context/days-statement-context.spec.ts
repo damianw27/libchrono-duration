@@ -1,39 +1,95 @@
 import { DurationGrammarUtils } from '$core/duration-grammar-utils';
-import type { DurationListener } from '$generated/duration-listener';
+import { DaysStatementContext } from '$generated/context/days-statement-context';
+import { DurationListener } from '$generated/duration-listener';
 import { DurationParser } from '$generated/duration-parser';
+import DurationVisitor from '$generated/duration-visitor';
 
 describe('DaysStatementContext', () => {
-	const listener: DurationListener = {
-		enterDaysStatement: jest.fn(),
-		exitDaysStatement: jest.fn(),
-		visitTerminal: jest.fn(),
-		visitErrorNode: jest.fn(),
-		enterEveryRule: jest.fn(),
-		exitEveryRule: jest.fn(),
-	};
+	describe('#constructor', () => {
+		it('should create a context from a valid day statement', () => {
+			const context = DurationGrammarUtils.getParser('10d').daysStatement();
 
-	const parser = DurationGrammarUtils.getParser('10d');
-	const context = parser.daysStatement();
-
-	test('should return correct ruleIndex', () => {
-		expect(context.ruleIndex).toBe(DurationParser.RULE_daysStatement);
+			expect(context).toBeInstanceOf(DaysStatementContext);
+		});
 	});
 
-	test('should call enterRule on listener', () => {
-		context.enterRule(listener);
-		expect(listener.enterDaysStatement).toHaveBeenCalledWith(context);
+	describe('#ruleIndex', () => {
+		it('should return the days statement rule index', () => {
+			const context = DurationGrammarUtils.getParser('10d').daysStatement();
+
+			expect(context.ruleIndex).toBe(DurationParser.RULE_daysStatement);
+		});
 	});
 
-	test('should call exitRule on listener', () => {
-		context.exitRule(listener);
-		expect(listener.exitDaysStatement).toHaveBeenCalledWith(context);
+	describe('#enterRule', () => {
+		it('should call the days listener when present', () => {
+			const context = DurationGrammarUtils.getParser('10d').daysStatement();
+			const listener = new DurationListener();
+			listener.enterDaysStatement = jest.fn();
+
+			context.enterRule(listener);
+
+			expect(listener.enterDaysStatement).toHaveBeenCalledWith(context);
+		});
+
+		it('should do nothing when listener has no days handler', () => {
+			const context = DurationGrammarUtils.getParser('10d').daysStatement();
+
+			expect(() => context.enterRule(new DurationListener())).not.toThrow();
+		});
 	});
 
-	test('should get NUMBER token', () => {
-		expect(context.NUMBER().getText()).toBe('10');
+	describe('#exitRule', () => {
+		it('should call the days listener when present', () => {
+			const context = DurationGrammarUtils.getParser('10d').daysStatement();
+			const listener = new DurationListener();
+			listener.exitDaysStatement = jest.fn();
+
+			context.exitRule(listener);
+
+			expect(listener.exitDaysStatement).toHaveBeenCalledWith(context);
+		});
+
+		it('should do nothing when listener has no days handler', () => {
+			const context = DurationGrammarUtils.getParser('10d').daysStatement();
+
+			expect(() => context.exitRule(new DurationListener())).not.toThrow();
+		});
 	});
 
-	test('should get DAY token', () => {
-		expect(context.DAY().getText()).toBe('d');
+	describe('#NUMBER', () => {
+		it('should return the numeric token', () => {
+			const context = DurationGrammarUtils.getParser('10d').daysStatement();
+
+			expect(context.NUMBER().getText()).toBe('10');
+		});
+	});
+
+	describe('#DAY', () => {
+		it('should return the day token', () => {
+			const context = DurationGrammarUtils.getParser('10d').daysStatement();
+
+			expect(context.DAY().getText()).toBe('d');
+		});
+	});
+
+	describe('#accept', () => {
+		it('should call the days visitor when present', () => {
+			const context = DurationGrammarUtils.getParser('10d').daysStatement();
+			const visitor = new DurationVisitor<string>();
+			visitor.visitDaysStatement = jest.fn(() => 'days');
+
+			expect(context.accept(visitor)).toBe('days');
+			expect(visitor.visitDaysStatement).toHaveBeenCalledWith(context);
+		});
+
+		it('should visit children when no days visitor is present', () => {
+			const context = DurationGrammarUtils.getParser('10d').daysStatement();
+			const visitor = new DurationVisitor<string>();
+			visitor.visitChildren = jest.fn(() => 'children');
+
+			expect(context.accept(visitor)).toBe('children');
+			expect(visitor.visitChildren).toHaveBeenCalledWith(context);
+		});
 	});
 });

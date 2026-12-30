@@ -2,104 +2,69 @@ import { DurationErrorListener } from '$core/duration-error-listener';
 import { DurationGrammarUtils } from '$core/duration-grammar-utils';
 import { DurationLexer } from '$generated/duration-lexer';
 
-const isValidLexerInput = (input: string): boolean => {
-	const errorListener = new DurationErrorListener();
-	const lexer = DurationGrammarUtils.getLexer(input, errorListener);
-
-	lexer.removeErrorListeners();
-	lexer.addErrorListener(errorListener);
-	lexer.nextToken();
-
-	return errorListener.errors.length === 0;
-};
-
 describe('DurationLexer', () => {
 	describe('#nextToken', () => {
-		test('should return correct token stream for valid input', () => {
-			const input = '1d12h30m';
-
-			const expectedTokens = [
-				{ type: '13', text: '1' },
-				{ type: '8', text: 'd' },
-				{ type: '13', text: '12' },
-				{ type: '9', text: 'h' },
-				{ type: '13', text: '30' },
-				{ type: '10', text: 'm' },
-				{ type: 'EOF', text: '' },
-			];
-
-			const lexer = DurationGrammarUtils.getLexer(input);
+		it('should tokenize valid duration expressions', () => {
+			const lexer = DurationGrammarUtils.getLexer('1w + 2d - 3h * 4m / 5s + 6ms');
 			const actualTokens = [];
-
 			let token = lexer.nextToken();
 
 			while (token.type !== DurationLexer.EOF) {
-				actualTokens.push({ type: token.type.toString(), text: token.text });
+				actualTokens.push({ type: token.type, text: token.text });
 				token = lexer.nextToken();
 			}
 
-			actualTokens.push({ type: 'EOF', text: '' });
+			expect(actualTokens).toEqual([
+				{ type: DurationLexer.NUMBER, text: '1' },
+				{ type: DurationLexer.WEEK, text: 'w' },
+				{ type: DurationLexer.ADD, text: '+' },
+				{ type: DurationLexer.NUMBER, text: '2' },
+				{ type: DurationLexer.DAY, text: 'd' },
+				{ type: DurationLexer.SUB, text: '-' },
+				{ type: DurationLexer.NUMBER, text: '3' },
+				{ type: DurationLexer.HOUR, text: 'h' },
+				{ type: DurationLexer.MUL, text: '*' },
+				{ type: DurationLexer.NUMBER, text: '4' },
+				{ type: DurationLexer.MINUTE, text: 'm' },
+				{ type: DurationLexer.DIV, text: '/' },
+				{ type: DurationLexer.NUMBER, text: '5' },
+				{ type: DurationLexer.SECOND, text: 's' },
+				{ type: DurationLexer.ADD, text: '+' },
+				{ type: DurationLexer.NUMBER, text: '6' },
+				{ type: DurationLexer.MILLISECONDS, text: 'ms' },
+			]);
 
-			expect(actualTokens).toEqual(expectedTokens);
+			expect(token.type).toBe(DurationLexer.EOF);
+			expect(token.text).toBe('<EOF>');
 		});
 
-		test('should accept valid input', () => {
-			const input = '1d12h30m';
-			expect(isValidLexerInput(input)).toBeTruthy();
-		});
+		it('should report invalid input through the supplied error listener', () => {
+			const errorListener = new DurationErrorListener();
+			const lexer = DurationGrammarUtils.getLexer('invalid input', errorListener);
 
-		test('should not accept invalid input', () => {
-			const input = 'invalid input';
-			expect(isValidLexerInput(input)).not.toBeTruthy();
-		});
-	});
+			lexer.removeErrorListeners();
+			lexer.addErrorListener(errorListener);
 
-	describe('#vocabulary', () => {
-		test('should return proper vocabulary', () => {
-			const lexer = DurationGrammarUtils.getLexer('');
-			const vocabulary = lexer.getSymbolicNames();
-			expect(vocabulary).toEqual(DurationLexer.symbolicNames);
-		});
-	});
+			while (lexer.nextToken().type !== DurationLexer.EOF) {
+				continue;
+			}
 
-	describe('#grammarFileName', () => {
-		test('should return proper filename', () => {
-			const lexer = DurationGrammarUtils.getLexer('');
-			const grammarFileName = lexer.grammarFileName;
-			expect(grammarFileName).toEqual('Duration.g4');
-		});
-	});
-
-	describe('#ruleNames', () => {
-		test('should return proper rule names', () => {
-			const lexer = DurationGrammarUtils.getLexer('');
-			const ruleNames = lexer.ruleNames;
-			expect(ruleNames).toEqual(DurationLexer.ruleNames);
-		});
-	});
-
-	describe('#serializedATN', () => {
-		test('should return proper atn', () => {
-			const lexer = DurationGrammarUtils.getLexer('');
-			const atn = lexer.serializedATN;
-			// eslint-disable-next-line no-underscore-dangle
-			expect(atn).toEqual(DurationLexer._serializedATN);
+			expect(errorListener.errors.length).toBeGreaterThan(0);
+			expect(errorListener.errors[0]?.message).toContain('token recognition error');
 		});
 	});
 
-	describe('#channelNames', () => {
-		test('should return proper channel names', () => {
+	describe('#metadata', () => {
+		it('should expose generated lexer metadata', () => {
 			const lexer = DurationGrammarUtils.getLexer('');
-			const channelNames = lexer.channelNames;
-			expect(channelNames).toEqual(DurationLexer.channelNames);
-		});
-	});
 
-	describe('#modeNames', () => {
-		test('should return proper mode names', () => {
-			const lexer = DurationGrammarUtils.getLexer('');
-			const modeNames = lexer.modeNames;
-			expect(modeNames).toEqual(DurationLexer.modeNames);
+			expect(lexer.grammarFileName).toBe('Duration.g4');
+			expect(lexer.literalNames).toEqual(DurationLexer.literalNames);
+			expect(lexer.symbolicNames).toEqual(DurationLexer.symbolicNames);
+			expect(lexer.ruleNames).toEqual(DurationLexer.ruleNames);
+			expect(lexer.serializedATN).toEqual(DurationLexer._serializedATN);
+			expect(lexer.channelNames).toEqual(DurationLexer.channelNames);
+			expect(lexer.modeNames).toEqual(DurationLexer.modeNames);
 		});
 	});
 });

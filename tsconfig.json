@@ -1,11 +1,9 @@
 {
 	"compilerOptions": {
-		"target": "es2016",
+		"target": "es2017",
 		"module": "commonjs",
 		"resolveJsonModule": true,
 		"declaration": true,
-		"allowSyntheticDefaultImports": true,
-		"esModuleInterop": true,
 		"forceConsistentCasingInFileNames": true,
 		"strict": false,
 		"noImplicitAny": true,
@@ -16,6 +14,7 @@
 		"skipLibCheck": true,
 		"outDir": "./dist",
 		"declarationDir": "./dist/types",
+		"types": ["vitest/globals"],
 		"baseUrl": ".",
 		"paths": {
 			"$root/*": ["src/*"],

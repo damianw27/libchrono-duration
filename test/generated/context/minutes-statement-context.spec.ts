@@ -1,39 +1,95 @@
 import { DurationGrammarUtils } from '$core/duration-grammar-utils';
-import type { DurationListener } from '$generated/duration-listener';
+import { MinutesStatementContext } from '$generated/context/minutes-statement-context';
+import { DurationListener } from '$generated/duration-listener';
 import { DurationParser } from '$generated/duration-parser';
+import DurationVisitor from '$generated/duration-visitor';
 
 describe('MinutesStatementContext', () => {
-	const listener: DurationListener = {
-		enterMinutesStatement: jest.fn(),
-		exitMinutesStatement: jest.fn(),
-		visitTerminal: jest.fn(),
-		visitErrorNode: jest.fn(),
-		enterEveryRule: jest.fn(),
-		exitEveryRule: jest.fn(),
-	};
+	describe('#constructor', () => {
+		it('should create a context from a valid minute statement', () => {
+			const context = DurationGrammarUtils.getParser('10m').minutesStatement();
 
-	const parser = DurationGrammarUtils.getParser('10m');
-	const context = parser.minutesStatement();
-
-	test('should return rule index', () => {
-		expect(context.ruleIndex).toEqual(DurationParser.RULE_minutesStatement);
+			expect(context).toBeInstanceOf(MinutesStatementContext);
+		});
 	});
 
-	test('should call enterRule on listener', () => {
-		context.enterRule(listener);
-		expect(listener.enterMinutesStatement).toHaveBeenCalledWith(context);
+	describe('#ruleIndex', () => {
+		it('should return the minutes statement rule index', () => {
+			const context = DurationGrammarUtils.getParser('10m').minutesStatement();
+
+			expect(context.ruleIndex).toBe(DurationParser.RULE_minutesStatement);
+		});
 	});
 
-	test('should call exitRule on listener', () => {
-		context.exitRule(listener);
-		expect(listener.exitMinutesStatement).toHaveBeenCalledWith(context);
+	describe('#enterRule', () => {
+		it('should call the minutes listener when present', () => {
+			const context = DurationGrammarUtils.getParser('10m').minutesStatement();
+			const listener = new DurationListener();
+			listener.enterMinutesStatement = jest.fn();
+
+			context.enterRule(listener);
+
+			expect(listener.enterMinutesStatement).toHaveBeenCalledWith(context);
+		});
+
+		it('should do nothing when listener has no minutes handler', () => {
+			const context = DurationGrammarUtils.getParser('10m').minutesStatement();
+
+			expect(() => context.enterRule(new DurationListener())).not.toThrow();
+		});
 	});
 
-	test('should get NUMBER token', () => {
-		expect(context.NUMBER().getText()).toBe('10');
+	describe('#exitRule', () => {
+		it('should call the minutes listener when present', () => {
+			const context = DurationGrammarUtils.getParser('10m').minutesStatement();
+			const listener = new DurationListener();
+			listener.exitMinutesStatement = jest.fn();
+
+			context.exitRule(listener);
+
+			expect(listener.exitMinutesStatement).toHaveBeenCalledWith(context);
+		});
+
+		it('should do nothing when listener has no minutes handler', () => {
+			const context = DurationGrammarUtils.getParser('10m').minutesStatement();
+
+			expect(() => context.exitRule(new DurationListener())).not.toThrow();
+		});
 	});
 
-	test('should get MINUTE token', () => {
-		expect(context.MINUTE().getText()).toBe('m');
+	describe('#NUMBER', () => {
+		it('should return the numeric token', () => {
+			const context = DurationGrammarUtils.getParser('10m').minutesStatement();
+
+			expect(context.NUMBER().getText()).toBe('10');
+		});
+	});
+
+	describe('#MINUTE', () => {
+		it('should return the minute token', () => {
+			const context = DurationGrammarUtils.getParser('10m').minutesStatement();
+
+			expect(context.MINUTE().getText()).toBe('m');
+		});
+	});
+
+	describe('#accept', () => {
+		it('should call the minutes visitor when present', () => {
+			const context = DurationGrammarUtils.getParser('10m').minutesStatement();
+			const visitor = new DurationVisitor<string>();
+			visitor.visitMinutesStatement = jest.fn(() => 'minutes');
+
+			expect(context.accept(visitor)).toBe('minutes');
+			expect(visitor.visitMinutesStatement).toHaveBeenCalledWith(context);
+		});
+
+		it('should visit children when no minutes visitor is present', () => {
+			const context = DurationGrammarUtils.getParser('10m').minutesStatement();
+			const visitor = new DurationVisitor<string>();
+			visitor.visitChildren = jest.fn(() => 'children');
+
+			expect(context.accept(visitor)).toBe('children');
+			expect(visitor.visitChildren).toHaveBeenCalledWith(context);
+		});
 	});
 });

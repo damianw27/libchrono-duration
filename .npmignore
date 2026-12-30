@@ -1,4 +1,4 @@
-/coverage
+/coverage/lcov.info
 /docs
 /src
 /test
@@ -8,5 +8,4 @@
 .gitignore
 .npmignore
 biome.json
-bun.lock
 typedoc.json

@@ -1,43 +1,84 @@
 import { DurationGrammarUtils } from '$core/duration-grammar-utils';
-import type { DurationListener } from '$generated/duration-listener';
+import { DurationTermTailContext } from '$generated/context/duration-term-tail-context';
+import { DurationListener } from '$generated/duration-listener';
 import { DurationParser } from '$generated/duration-parser';
+import DurationVisitor from '$generated/duration-visitor';
+
+const parser = DurationGrammarUtils.getParser('10d * 2');
+const context = parser.durationExpression().durationTerm().durationTermTail(0);
 
 describe('DurationTermTailContext', () => {
-	const listener: DurationListener = {
-		enterDurationTermTail: jest.fn(),
-		exitDurationTermTail: jest.fn(),
-		visitTerminal: jest.fn(),
-		visitErrorNode: jest.fn(),
-		enterEveryRule: jest.fn(),
-		exitEveryRule: jest.fn(),
-	};
-
-	const parser = DurationGrammarUtils.getParser('10d * 2');
-	const context = parser.durationTerm().durationTermTail(0);
-
-	test('should return correct ruleIndex', () => {
-		expect(context.ruleIndex).toBe(DurationParser.RULE_durationTermTail);
+	describe('#constructor', () => {
+		it('should construct context from parser rule', () => {
+			expect(context).toBeInstanceOf(DurationTermTailContext);
+		});
 	});
 
-	test('should call enterRule on listener', () => {
-		context.enterRule(listener);
-		expect(listener.enterDurationTermTail).toHaveBeenCalledWith(context);
+	describe('#valueStatement', () => {
+		it('should return value statement', () => {
+			expect(context.valueStatement().getText()).toBe('2');
+		});
 	});
 
-	test('should call exitRule on listener', () => {
-		context.exitRule(listener);
-		expect(listener.exitDurationTermTail).toHaveBeenCalledWith(context);
+	describe('#MUL', () => {
+		it('should return multiply terminal', () => {
+			expect(context.MUL()?.getText()).toBe('*');
+		});
 	});
 
-	test('should get NUMBER token', () => {
-		expect(context.valueStatement()?.getText()).toBe('2');
+	describe('#DIV', () => {
+		it('should return undefined when divide terminal is absent', () => {
+			expect(context.DIV()).toBeNull();
+		});
 	});
 
-	test('should get DIV token', () => {
-		expect(context.DIV()?.getText()).toBeUndefined();
+	describe('#ruleIndex', () => {
+		it('should return term tail rule index', () => {
+			expect(context.ruleIndex).toBe(DurationParser.RULE_durationTermTail);
+		});
 	});
 
-	test('should get MUL token', () => {
-		expect(context.MUL()?.getText()).toBe('*');
+	describe('#enterRule', () => {
+		it('should call listener enter callback when provided', () => {
+			const listener = new DurationListener();
+			listener.enterDurationTermTail = jest.fn();
+
+			context.enterRule(listener);
+
+			expect(listener.enterDurationTermTail).toHaveBeenCalledWith(context);
+		});
+
+		it('should allow listener without enter callback', () => {
+			expect(() => context.enterRule(new DurationListener())).not.toThrow();
+		});
+	});
+
+	describe('#exitRule', () => {
+		it('should call listener exit callback when provided', () => {
+			const listener = new DurationListener();
+			listener.exitDurationTermTail = jest.fn();
+
+			context.exitRule(listener);
+
+			expect(listener.exitDurationTermTail).toHaveBeenCalledWith(context);
+		});
+
+		it('should allow listener without exit callback', () => {
+			expect(() => context.exitRule(new DurationListener())).not.toThrow();
+		});
+	});
+
+	describe('#accept', () => {
+		it('should call visitor method when provided', () => {
+			const visitor = new DurationVisitor<string>();
+			visitor.visitDurationTermTail = jest.fn(() => 'term tail');
+
+			expect(context.accept(visitor)).toBe('term tail');
+			expect(visitor.visitDurationTermTail).toHaveBeenCalledWith(context);
+		});
+
+		it('should visit children when visitor method is absent', () => {
+			expect(context.accept(new DurationVisitor<string>())).toBeDefined();
+		});
 	});
 });
